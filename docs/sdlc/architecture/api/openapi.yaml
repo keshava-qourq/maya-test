@@ -2,6 +2,1420 @@
 openapi: 3.1.0
 info:
   title: Maya-test
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /addresses:
+    get:
+      summary: List previous addresses for reuse.
+      description: List previous addresses for reuse.
+      operationId: get_addresses
+      parameters: []
+      responses:
+        '200':
+          description: 200 [address]
+      security:
+      - bearerAuth: []
+  /admin/audit-log:
+    get:
+      summary: Read-only audit entries filtered by user, order and date range. No
+        write endpoints exist.
+      description: Read-only audit entries filtered by user, order and date range.
+        No write endpoints exist.
+      operationId: get_admin_audit_log
+      parameters: []
+      responses:
+        '200':
+          description: 200 [{id, actor, action, order_id, created_at}]
+      security:
+      - bearerAuth: []
+  /admin/content/privacy-policy:
+    put:
+      summary: Edit the privacy policy wording (increments version).
+      description: Edit the privacy policy wording (increments version).
+      operationId: put_admin_content_privacy_policy
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{title, body}'
+      responses:
+        '200':
+          description: 200 {version}
+      security:
+      - bearerAuth: []
+  /admin/email-failures:
+    get:
+      summary: Failed email sends for staff follow-up.
+      description: Failed email sends for staff follow-up.
+      operationId: get_admin_email_failures
+      parameters: []
+      responses:
+        '200':
+          description: 200 [email_log row]
+      security:
+      - bearerAuth: []
+  /admin/orders:
+    get:
+      summary: List orders, filterable by status.
+      description: List orders, filterable by status.
+      operationId: get_admin_orders
+      parameters: []
+      responses:
+        '200':
+          description: 200 [order summary]
+      security:
+      - bearerAuth: []
+  /admin/orders/{id}:
+    get:
+      summary: Order detail. Prescription file and clinical notes are included only
+        for pharmacists or users with can_view_rx.
+      description: Order detail. Prescription file and clinical notes are included
+        only for pharmacists or users with can_view_rx.
+      operationId: get_admin_orders_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 order
+      security:
+      - bearerAuth: []
+  /admin/orders/{id}/pack:
+    post:
+      summary: Mark an approved or paid OTC order as packed.
+      description: Mark an approved or paid OTC order as packed.
+      operationId: post_admin_orders_id_pack
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '200 {status: packed}'
+      security:
+      - bearerAuth: []
+  /admin/orders/{id}/ship:
+    post:
+      summary: Enter carrier and tracking number and mark shipped. Refused for Rx
+        orders not approved. Emails the customer.
+      description: Enter carrier and tracking number and mark shipped. Refused for
+        Rx orders not approved. Emails the customer.
+      operationId: post_admin_orders_id_ship
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{carrier, tracking_number}'
+      responses:
+        '200':
+          description: '200 {status: shipped} or 409 {error: pharmacist_approval_required}'
+      security:
+      - bearerAuth: []
+  /admin/products:
+    post:
+      summary: Create a product with name, description, price, image, OTC or Rx flag,
+        and the not-controlled attestation (required befo
+      description: Create a product with name, description, price, image, OTC or Rx
+        flag, and the not-controlled attestation (required before it can be active).
+      operationId: post_admin_products
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{sku, name, description, price_cents, rx_required, image_url,
+                is_active, not_controlled_attested}'
+      responses:
+        '200':
+          description: 201 product or 422 field errors
+      security:
+      - bearerAuth: []
+  /admin/products/import:
+    post:
+      summary: CSV import. Valid rows are created or updated and invalid rows (including
+        a missing OTC or Rx flag) are skipped and list
+      description: CSV import. Valid rows are created or updated and invalid rows
+        (including a missing OTC or Rx flag) are skipped and listed with row number
+        and reason.
+      operationId: post_admin_products_import
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 'multipart {file: csv}'
+      responses:
+        '200':
+          description: 200 {imported, skipped:[{row, reason}]}
+      security:
+      - bearerAuth: []
+  /admin/products/{id}:
+    put:
+      summary: Edit or deactivate a product. Past orders keep their snapshots.
+      description: Edit or deactivate a product. Past orders keep their snapshots.
+      operationId: put_admin_products_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: product fields
+      responses:
+        '200':
+          description: 200 product
+      security:
+      - bearerAuth: []
+  /admin/products/{id}/stock:
+    put:
+      summary: Set or adjust stock on hand and write a stock movement.
+      description: Set or adjust stock on hand and write a stock movement.
+      operationId: put_admin_products_id_stock
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{quantity} or {adjustment}'
+      responses:
+        '200':
+          description: 200 {stock_on_hand, stock_reserved}
+      security:
+      - bearerAuth: []
+  /admin/settings:
+    get:
+      summary: Tax rates, shipping, licensed states, pharmacy licence details and
+        pharmacist-in-charge, with a flag if no default tax r
+      description: Tax rates, shipping, licensed states, pharmacy licence details
+        and pharmacist-in-charge, with a flag if no default tax rate is set.
+      operationId: get_admin_settings
+      parameters: []
+      responses:
+        '200':
+          description: 200 settings
+      security:
+      - bearerAuth: []
+    put:
+      summary: Save flat or per-state tax, flat shipping, licensed states and pharmacy
+        details. Applies to new orders only.
+      description: Save flat or per-state tax, flat shipping, licensed states and
+        pharmacy details. Applies to new orders only.
+      operationId: put_admin_settings
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{tax_rates, default_tax_bps, flat_shipping_cents, licensed_states,
+                pharmacy_license, pharmacist_in_charge}'
+      responses:
+        '200':
+          description: 200 settings
+      security:
+      - bearerAuth: []
+  /admin/users:
+    post:
+      summary: Create a pharmacist or staff account (not available through public
+        sign-up).
+      description: Create a pharmacist or staff account (not available through public
+        sign-up).
+      operationId: post_admin_users
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, role, temporary_password: <set-at-first-login>}'
+      responses:
+        '200':
+          description: 201 user
+      security:
+      - bearerAuth: []
+  /admin/users/{id}:
+    patch:
+      summary: Deactivate or reactivate an account (revokes sessions) and grant or
+        remove can_view_rx.
+      description: Deactivate or reactivate an account (revokes sessions) and grant
+        or remove can_view_rx.
+      operationId: patch_admin_users_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{is_active?, can_view_rx?}'
+      responses:
+        '200':
+          description: 200 user
+      security:
+      - bearerAuth: []
+  /auth/login:
+    post:
+      summary: Sign in. Returns an opaque session token in the body, or an MFA challenge
+        if MFA is enabled. Failure uses one generic me
+      description: Sign in. Returns an opaque session token in the body, or an MFA
+        challenge if MFA is enabled. Failure uses one generic message.
+      operationId: post_auth_login
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password}'
+      responses:
+        '200':
+          description: '200 {token, expires_in, user:{id, role}} or 200 {mfa_required:
+            true, challenge_token} or 401 {error: invalid_credentials}'
+      security:
+      - bearerAuth: []
+  /auth/logout:
+    post:
+      summary: Revoke the current session on the server.
+      description: Revoke the current session on the server.
+      operationId: post_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /auth/mfa/verify:
+    post:
+      summary: Complete sign-in with a TOTP code.
+      description: Complete sign-in with a TOTP code.
+      operationId: post_auth_mfa_verify
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{challenge_token, code}'
+      responses:
+        '200':
+          description: 200 {token, expires_in, user}
+      security:
+      - bearerAuth: []
+  /auth/password-reset/confirm:
+    post:
+      summary: Set a new password with a single-use token and revoke existing sessions.
+      description: Set a new password with a single-use token and revoke existing
+        sessions.
+      operationId: post_auth_password_reset_confirm
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{token, new_password}'
+      responses:
+        '200':
+          description: 200 {message}
+      security:
+      - bearerAuth: []
+  /auth/password-reset/request:
+    post:
+      summary: Email a time-limited reset link if the account exists. The response
+        is always the same.
+      description: Email a time-limited reset link if the account exists. The response
+        is always the same.
+      operationId: post_auth_password_reset_request
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email}'
+      responses:
+        '200':
+          description: 202 {message}
+      security:
+      - bearerAuth: []
+  /auth/resend-verification:
+    post:
+      summary: Send a new verification link. The response is the same whether or not
+        the account exists.
+      description: Send a new verification link. The response is the same whether
+        or not the account exists.
+      operationId: post_auth_resend_verification
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email}'
+      responses:
+        '200':
+          description: 202 {message}
+      security:
+      - bearerAuth: []
+  /auth/signup:
+    post:
+      summary: Create an unverified customer account. Requires age_confirmed and privacy_accepted.
+        A duplicate email returns a prompt t
+      description: Create an unverified customer account. Requires age_confirmed and
+        privacy_accepted. A duplicate email returns a prompt to sign in or reset.
+        Sends the verification email.
+      operationId: post_auth_signup
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password, age_confirmed: true, privacy_accepted:
+                true}'
+      responses:
+        '200':
+          description: 201 {message}
+      security:
+      - bearerAuth: []
+  /auth/verify-email:
+    post:
+      summary: Consume a verification token (single use, expiring).
+      description: Consume a verification token (single use, expiring).
+      operationId: post_auth_verify_email
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{token}'
+      responses:
+        '200':
+          description: '200 {verified: true} or 400 {error: expired_or_used}'
+      security:
+      - bearerAuth: []
+  /cart:
+    get:
+      summary: Return the signed-in user's persisted cart with subtotal.
+      description: Return the signed-in user's persisted cart with subtotal.
+      operationId: get_cart
+      parameters: []
+      responses:
+        '200':
+          description: 200 {items:[{id, product_id, name, qty, line_cents, rx_required}],
+            subtotal_cents}
+      security:
+      - bearerAuth: []
+  /cart/items:
+    post:
+      summary: Add a product. Refused if out of stock, over available quantity, or
+        a second Rx product (one prescription per order).
+      description: Add a product. Refused if out of stock, over available quantity,
+        or a second Rx product (one prescription per order).
+      operationId: post_cart_items
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{product_id, quantity}'
+      responses:
+        '200':
+          description: '201 cart or 409 {error: one_rx_per_order|insufficient_stock,
+            available}'
+      security:
+      - bearerAuth: []
+  /cart/items/{id}:
+    patch:
+      summary: Change quantity. Refused above available stock.
+      description: Change quantity. Refused above available stock.
+      operationId: patch_cart_items_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{quantity}'
+      responses:
+        '200':
+          description: 200 cart or 409 {available}
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Remove an item.
+      description: Remove an item.
+      operationId: delete_cart_items_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 cart
+      security:
+      - bearerAuth: []
+  /checkout/orders:
+    post:
+      summary: Create a draft order from the cart with an address and price snapshot.
+      description: Create a draft order from the cart with an address and price snapshot.
+      operationId: post_checkout_orders
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{address or address_id}'
+      responses:
+        '200':
+          description: 201 {order_id, requires_prescription, totals}
+      security:
+      - bearerAuth: []
+  /checkout/orders/{id}/complete:
+    post:
+      summary: Verify the PaymentIntent status, place the order, clear the cart and
+        send the confirmation email.
+      description: Verify the PaymentIntent status, place the order, clear the cart
+        and send the confirmation email.
+      operationId: post_checkout_orders_id_complete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '200 {order_number, status} or 402 {error: payment_failed}
+            with retry allowed'
+      security:
+      - bearerAuth: []
+  /checkout/orders/{id}/pay:
+    post:
+      summary: Revalidate, reserve stock under row locks and create the Stripe PaymentIntent
+        (manual capture if Rx). Needs the prescrip
+      description: Revalidate, reserve stock under row locks and create the Stripe
+        PaymentIntent (manual capture if Rx). Needs the prescription and consent for
+        Rx orders.
+      operationId: post_checkout_orders_id_pay
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '200 {client_secret} or 409 {error: insufficient_stock}'
+      security:
+      - bearerAuth: []
+  /checkout/orders/{id}/prescription:
+    put:
+      summary: 'Attach or replace the single prescription on a draft Rx order, as
+        a PDF, JPG or PNG file or as prescriber details, with '
+      description: Attach or replace the single prescription on a draft Rx order,
+        as a PDF, JPG or PNG file or as prescriber details, with health-data consent.
+        Replace is allowed until payment.
+      operationId: put_checkout_orders_id_prescription
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 'multipart {file} or {prescriber_name, prescriber_phone,
+                prescription_details}, consent: true'
+      responses:
+        '200':
+          description: 200 {source, filename?} or 415/413/422 errors
+      security:
+      - bearerAuth: []
+  /checkout/quote:
+    post:
+      summary: Validate a US address and licensed state, return subtotal, tax for
+        the state (or default rate), shipping and total in US
+      description: Validate a US address and licensed state, return subtotal, tax
+        for the state (or default rate), shipping and total in USD. Requires a verified
+        email.
+      operationId: post_checkout_quote
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{address or address_id}'
+      responses:
+        '200':
+          description: '200 {subtotal_cents, tax_cents, shipping_cents, total_cents}
+            or 422 field errors, or 403 {error: email_not_verified}'
+      security:
+      - bearerAuth: []
+  /content/privacy-policy:
+    get:
+      summary: Admin-editable privacy policy text.
+      description: Admin-editable privacy policy text.
+      operationId: get_content_privacy_policy
+      parameters: []
+      responses:
+        '200':
+          description: 200 {title, body, version}
+      security:
+      - bearerAuth: []
+  /me:
+    get:
+      summary: Current user profile and role.
+      description: Current user profile and role.
+      operationId: get_me
+      parameters: []
+      responses:
+        '200':
+          description: 200 {id, email, role, is_verified, mfa_enabled}
+      security:
+      - bearerAuth: []
+  /me/mfa/disable:
+    post:
+      summary: Disable MFA after password check (optional in this version).
+      description: Disable MFA after password check (optional in this version).
+      operationId: post_me_mfa_disable
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{password}'
+      responses:
+        '200':
+          description: '200 {mfa_enabled: false}'
+      security:
+      - bearerAuth: []
+  /me/mfa/enable:
+    post:
+      summary: Confirm the setup with a code and enable MFA.
+      description: Confirm the setup with a code and enable MFA.
+      operationId: post_me_mfa_enable
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{code}'
+      responses:
+        '200':
+          description: '200 {mfa_enabled: true}'
+      security:
+      - bearerAuth: []
+  /me/mfa/setup:
+    post:
+      summary: Begin optional TOTP setup for pharmacist, staff or admin. Returns an
+        otpauth URI.
+      description: Begin optional TOTP setup for pharmacist, staff or admin. Returns
+        an otpauth URI.
+      operationId: post_me_mfa_setup
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: 200 {otpauth_uri}
+      security:
+      - bearerAuth: []
+  /orders:
+    get:
+      summary: The customer's orders, newest first.
+      description: The customer's orders, newest first.
+      operationId: get_orders
+      parameters: []
+      responses:
+        '200':
+          description: 200 [{order_number, created_at, total_cents, status}]
+      security:
+      - bearerAuth: []
+  /orders/{id}:
+    get:
+      summary: 'Own order detail with items, address, totals, prescription review
+        status and tracking. Another user''s order returns 403 '
+      description: Own order detail with items, address, totals, prescription review
+        status and tracking. Another user's order returns 403 or 404.
+      operationId: get_orders_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 order detail
+      security:
+      - bearerAuth: []
+  /products:
+    get:
+      summary: Paged catalog of active products with full-text search.
+      description: Paged catalog of active products with full-text search.
+      operationId: get_products
+      parameters: []
+      responses:
+        '200':
+          description: 200 {items:[{id, name, image_url, price_cents, rx_required,
+            in_stock}], page, total}
+      security:
+      - bearerAuth: []
+  /products/{id}:
+    get:
+      summary: Product detail with stock availability and OTC or Rx flag. Inactive
+        products return 404.
+      description: Product detail with stock availability and OTC or Rx flag. Inactive
+        products return 404.
+      operationId: get_products_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {id, name, description, price_cents, rx_required, in_stock,
+            available_qty}
+      security:
+      - bearerAuth: []
+  /review/orders/{id}:
+    get:
+      summary: Order and prescriber details for review. Audited as view_order_health.
+      description: Order and prescriber details for review. Audited as view_order_health.
+      operationId: get_review_orders_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {order, prescription, notes}
+      security:
+      - bearerAuth: []
+  /review/orders/{id}/approve:
+    post:
+      summary: Approve, capture the Stripe payment, move the order to ready_to_fulfil,
+        audit and email the customer.
+      description: Approve, capture the Stripe payment, move the order to ready_to_fulfil,
+        audit and email the customer.
+      operationId: post_review_orders_id_approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '200 {status} or 409 {error: authorisation_expired}'
+      security:
+      - bearerAuth: []
+  /review/orders/{id}/notes:
+    post:
+      summary: Add a counselling note visible to pharmacists and admins only.
+      description: Add a counselling note visible to pharmacists and admins only.
+      operationId: post_review_orders_id_notes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{note}'
+      responses:
+        '200':
+          description: 201 note
+      security:
+      - bearerAuth: []
+  /review/orders/{id}/prescription-link:
+    get:
+      summary: Audited, short-lived (about 60 seconds) presigned S3 URL for the prescription
+        file.
+      description: Audited, short-lived (about 60 seconds) presigned S3 URL for the
+        prescription file.
+      operationId: get_review_orders_id_prescription_link
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {url, expires_in}
+      security:
+      - bearerAuth: []
+  /review/orders/{id}/reject:
+    post:
+      summary: Reject with a reason, release the authorisation, cancel the order,
+        return stock, audit and email the customer.
+      description: Reject with a reason, release the authorisation, cancel the order,
+        return stock, audit and email the customer.
+      operationId: post_review_orders_id_reject
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{reason}'
+      responses:
+        '200':
+          description: '200 {status: cancelled}'
+      security:
+      - bearerAuth: []
+  /review/queue:
+    get:
+      summary: Orders awaiting prescription review, oldest first, with items, auth_expires_at
+        and prescription summary.
+      description: Orders awaiting prescription review, oldest first, with items,
+        auth_expires_at and prescription summary.
+      operationId: get_review_queue
+      parameters: []
+      responses:
+        '200':
+          description: 200 [{order_id, created_at, items, auth_expires_at, source}]
+      security:
+      - bearerAuth: []
+  /webhooks/stripe:
+    post:
+      summary: Stripe event receiver (payment failed, authorisation cancelled). The
+        signature is verified with the webhook secret setti
+      description: Stripe event receiver (payment failed, authorisation cancelled).
+        The signature is verified with the webhook secret setting STRIPE_WEBHOOK_SECRET.
+      operationId: post_webhooks_stripe
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Stripe event payload
+      responses:
+        '200':
+          description: '200'
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        role:
+          type: string
+        is_verified:
+          type: boolean
+        is_active:
+          type: boolean
+        age_confirmed_at:
+          type: string
+          format: date-time
+        privacy_accepted_at:
+          type: string
+          format: date-time
+        privacy_policy_version:
+          type: integer
+        mfa_enabled:
+          type: boolean
+        mfa_secret_encrypted:
+          type: string
+        can_view_rx:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - role
+      - is_verified
+      - is_active
+      - mfa_enabled
+      - can_view_rx
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        token_hash:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - token_hash
+      - created_at
+      - last_seen_at
+      - expires_at
+    email_tokens:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        purpose:
+          type: string
+        token_hash:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        used_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - purpose
+      - token_hash
+      - expires_at
+    products:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price_cents:
+          type: integer
+        image_url:
+          type: string
+        rx_required:
+          type: boolean
+        is_active:
+          type: boolean
+        not_controlled_attested_by:
+          type: string
+          format: uuid
+        not_controlled_attested_at:
+          type: string
+          format: date-time
+        stock_on_hand:
+          type: integer
+        stock_reserved:
+          type: integer
+        search_vector:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - sku
+      - name
+      - description
+      - price_cents
+      - rx_required
+      - is_active
+      - stock_on_hand
+      - stock_reserved
+      - search_vector
+      - updated_at
+    stock_movements:
+      type: object
+      properties:
+        id:
+          type: string
+        product_id:
+          type: string
+          format: uuid
+        delta:
+          type: integer
+        reason:
+          type: string
+        order_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - product_id
+      - delta
+      - reason
+      - created_at
+    carts:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - updated_at
+    cart_items:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cart_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+      required:
+      - id
+      - cart_id
+      - product_id
+      - quantity
+    addresses:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        street1:
+          type: string
+        street2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+      required:
+      - id
+      - user_id
+      - full_name
+      - street1
+      - city
+      - state
+      - zip
+      - country
+      - phone
+    orders:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        has_rx:
+          type: boolean
+        ship_to:
+          type: string
+        subtotal_cents:
+          type: integer
+        tax_cents:
+          type: integer
+        tax_rate_bps:
+          type: integer
+        shipping_cents:
+          type: integer
+        total_cents:
+          type: integer
+        currency:
+          type: string
+        stripe_payment_intent_id:
+          type: string
+        payment_status:
+          type: string
+        auth_expires_at:
+          type: string
+          format: date-time
+        reserve_expires_at:
+          type: string
+          format: date-time
+        health_consent_at:
+          type: string
+          format: date-time
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        shipped_by:
+          type: string
+          format: uuid
+        shipped_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - order_number
+      - user_id
+      - status
+      - has_rx
+      - ship_to
+      - subtotal_cents
+      - tax_cents
+      - tax_rate_bps
+      - shipping_cents
+      - total_cents
+      - currency
+      - payment_status
+      - created_at
+    order_items:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        unit_price_cents:
+          type: integer
+        quantity:
+          type: integer
+        rx_required:
+          type: boolean
+      required:
+      - id
+      - order_id
+      - product_id
+      - product_name
+      - unit_price_cents
+      - quantity
+      - rx_required
+    prescriptions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        source:
+          type: string
+        s3_key:
+          type: string
+        original_filename:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+        prescriber_name:
+          type: string
+        prescriber_phone:
+          type: string
+        prescription_details:
+          type: string
+        review_status:
+          type: string
+        reviewed_by:
+          type: string
+          format: uuid
+        reviewed_at:
+          type: string
+          format: date-time
+        rejection_reason:
+          type: string
+        uploaded_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - order_id
+      - source
+      - review_status
+      - uploaded_at
+    order_notes:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - order_id
+      - author_id
+      - note
+      - created_at
+    audit_log:
+      type: object
+      properties:
+        id:
+          type: string
+        actor_user_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        order_id:
+          type: string
+          format: uuid
+        entity_type:
+          type: string
+        entity_id:
+          type: string
+        metadata:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - actor_user_id
+      - action
+      - entity_type
+      - created_at
+    tax_rates:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+        rate_bps:
+          type: integer
+      required:
+      - id
+      - rate_bps
+    licensed_states:
+      type: object
+      properties:
+        state:
+          type: string
+      required:
+      - state
+    app_settings:
+      type: object
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+        updated_by:
+          type: string
+          format: uuid
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - key
+      - value
+      - updated_at
+    content_pages:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        version:
+          type: integer
+        updated_by:
+          type: string
+          format: uuid
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - slug
+      - title
+      - body
+      - version
+      - updated_at
+    email_log:
+      type: object
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        template:
+          type: string
+        status:
+          type: string
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - template
+      - status
+      - created_at
